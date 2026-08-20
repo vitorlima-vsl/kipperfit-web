@@ -1,0 +1,54 @@
+# Deploy the static KipperFit site to GitHub Pages.
+# After merging: Settings → Pages → Source = GitHub Actions
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -a index.html .nojekyll assets saiba-mais _site/
+          test -f _site/index.html
+          test -f _site/.nojekyll
+          test -f _site/assets/styles.css
+          test -f _site/assets/app.js
+          test -f _site/assets/logo.png
+          test -f _site/saiba-mais/index.html
+
+      - name: Upload artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
